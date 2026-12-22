@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pixel Wave</title>
+<style>
+  :root {
+    --bg: #0b0b12; --card: #151522; --card2: #1d1d2e; --line: #2a2a3e;
+    --text: #ececf4; --dim: #9a9ab0; --accent: #ff4fa3; --accent2: #6a5cff; --ok: #3ddc97; --warn: #ffb547;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 0 14px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: rgba(11,11,18,.92); backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; max-width: 560px; margin: 0 auto; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: .3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2), #2fd3ff);
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim);
+    background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .dot.busy { background: var(--warn); }
+
+  button { font: inherit; color: var(--text); background: var(--card2); border: 1px solid var(--line);
+    border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+  button.primary { background: linear-gradient(90deg, var(--accent), var(--accent2)); border: none; font-weight: 650; }
+  button.ghost { background: transparent; }
+  button:disabled { opacity: .45; }
+
+  section.card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-top: 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim); margin: 0 0 10px; font-weight: 650; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .sub { font-size: 12px; color: var(--dim); }
+
+  .notice { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: #2a1f10; border: 1px solid #5a4220;
+    color: #ffd59a; font-size: 14px; line-height: 1.4; display: none; }
+
+  /* power switch */
+  .switch { position: relative; width: 58px; height: 34px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; inset: 0; background: #33334a; border-radius: 34px; transition: .2s; }
+  .slider::before { content: ""; position: absolute; width: 28px; height: 28px; left: 3px; top: 3px; background: #fff;
+    border-radius: 50%; transition: .2s; }
+  .switch input:checked + .slider { background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .switch input:checked + .slider::before { transform: translateX(24px); }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; }
+  input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 8px;
+    background: linear-gradient(90deg, #2c2c44, #8a7cff); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+    background: #fff; margin-top: -9px; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+  .val { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .tile { background: var(--card2); border: 2px solid transparent; border-radius: 14px; padding: 10px; text-align: left; }
+  .tile.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .tile .name { font-size: 14px; font-weight: 600; margin-top: 7px; text-transform: capitalize; }
+  .tile canvas { width: 100%; height: 24px; display: block; border-radius: 6px; background: #07070c; }
+  .swatch { height: 26px; border-radius: 8px; }
+  .tile.new { border: 2px dashed var(--line); display: flex; align-items: center; justify-content: center;
+    color: var(--dim); min-height: 66px; font-weight: 600; }
+  .label { font-size: 12px; color: var(--dim); margin: 14px 0 8px; }
+
+  .quick { display: flex; gap: 8px; margin-top: 8px; }
+  .quick button { flex: 1; padding: 8px; font-size: 14px; }
+
+  .stat { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 14px; }
+  .stat div { background: var(--card2); border-radius: 12px; padding: 10px; }
+  .stat b { display: block; font-size: 17px; margin-top: 2px; }
+  input[type=number], input[type=text] { font: inherit; color: var(--text); background: var(--card2);
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; }
+
+  /* bottom sheet editor */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--card); border-top: 1px solid var(--line);
+    border-radius: 20px 20px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); max-width: 560px; margin: 0 auto;
+    transform: translateY(105%); transition: transform .25s ease; }
+  .sheet.open { transform: none; }
+  .sheet h3 { margin: 0 0 12px; font-size: 18px; }
+  .stops { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+  .stop { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
+  .stop input[type=color] { -webkit-appearance: none; appearance: none; width: 58px; height: 58px; border: 2px solid var(--line);
+    border-radius: 14px; padding: 0; background: none; }
+  .stop input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
+  .stop input[type=color]::-webkit-color-swatch { border: none; border-radius: 12px; }
+  .sheet .actions { display: flex; gap: 10px; margin-top: 14px; }
+  .sheet .actions button { flex: 1; }
+  #edPreview { width: 100%; height: 26px; border-radius: 8px; background: #07070c; display: block; }
+  .chk { display: flex; align-items: center; gap: 10px; font-size: 14px; margin-top: 10px; }
+  .chk input { width: 20px; height: 20px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <div class="logo">Pixel Wave</div>
+    <div class="spacer"></div>
+    <span class="pill" id="battPill" style="display:none"><span id="battText">--</span></span>
+    <span class="pill"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="notice" id="noBle">
+    This browser can't use Bluetooth. On iPhone, open this page in the free <b>Bluefy</b> browser app.
+    On a computer or Android, use Chrome.
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <button class="primary" id="connectBtn" style="flex:1">Connect to Pixel Wave</button>
+      <button class="ghost" id="disconnectBtn" style="display:none">Disconnect</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <div style="flex:1">
+        <div style="font-size:17px;font-weight:650">Lights</div>
+        <div class="sub" id="powerSub">Connect to control</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="powerSw"><span class="slider"></span></label>
+    </div>
+    <div class="label">Brightness</div>
+    <div class="row">
+      <input type="range" id="bri" min="1" max="255" value="40">
+      <span class="val" id="briVal">16%</span>
+    </div>
+    <div class="sub" id="capNote" style="display:none"></div>
+  </section>
+
+  <section class="card">
+    <h2>Patterns</h2>
+    <div class="grid" id="patternGrid"></div>
+    <label class="chk"><input type="checkbox" id="keepColors" checked> Keep my colours when changing pattern</label>
+  </section>
+
+  <section class="card">
+    <h2>Colours</h2>
+    <div class="grid" id="paletteGrid"></div>
+    <div class="label">My palettes</div>
+    <div class="grid" id="myGrid"></div>
+  </section>
+
+  <section class="card">
+    <h2>Speed</h2>
+    <div class="row">
+      <input type="range" id="spd" min="10" max="400" value="100" step="5">
+      <span class="val" id="spdVal">1.0x</span>
+    </div>
+    <div class="quick">
+      <button data-spd="50">0.5x</button><button data-spd="100">1x</button>
+      <button data-spd="200">2x</button><button data-spd="300">3x</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Device</h2>
+    <div class="stat">
+      <div>Battery<b id="stBatt">--</b></div>
+      <div>Power<b id="stUsb">--</b></div>
+      <div>LEDs<b id="stLeds">--</b></div>
+      <div>Output<b id="stEff">--</b></div>
+    </div>
+    <div class="label">LEDs on the string</div>
+    <div class="row">
+      <input type="number" id="ledCount" min="1" max="500" value="60" inputmode="numeric">
+      <button id="ledSet">Set</button>
+    </div>
+  </section>
+</div>
+
+<!-- palette editor -->
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet">
+  <h3 id="edTitle">New palette</h3>
+  <input type="text" id="edName" placeholder="Palette name" maxlength="24">
+  <div class="stops" id="edStops"></div>
+  <canvas id="edPreview" width="560" height="26"></canvas>
+  <label class="chk"><input type="checkbox" id="edLive" checked> Preview on the lights while editing</label>
+  <div class="actions">
+    <button id="edDelete" class="ghost" style="display:none;color:#ff7b7b">Delete</button>
+    <button id="edCancel">Cancel</button>
+    <button id="edSave" class="primary">Save &amp; use</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------- Protocol (must match pixelwave_ble_control.ino) ----------
+const SERVICE_UUID = "7a1e0001-3c4b-4a8e-9d2f-5049584c5741";
+const STATUS_UUID  = "7a1e0002-3c4b-4a8e-9d2f-5049584c5741";
+const COMMAND_UUID = "7a1e0003-3c4b-4a8e-9d2f-5049584c5741";
+
+const PATTERNS = ["rainbow", "twinkle", "breathe", "aurora", "plasma",
+                  "lava lamp", "ocean waves", "fire", "palette drift", "gradient wipe"];
+const PATTERN_DEFAULT_PAL = [0, 0, 0, 3, 0, 8, 1, 2, 10, 0];
+const CUSTOM_PAL = 13;
+const PALETTES = [
+  ["rainbow", null],
+  ["ocean", ["001450", "005aaa", "00aac8", "78dcff"]],
+  ["fire", ["780000", "dc2800", "ff7800", "ffc828"]],
+  ["aurora", ["00ff5a", "00beaa", "4628dc", "aa00be"]],
+  ["neon", ["ff0082", "8200ff", "00d2ff", "ffe600"]],
+  ["ice", ["aadcff", "3c78ff", "bebeff", "ffffff"]],
+  ["forest", ["14820a", "5abe00", "006428", "bed228"]],
+  ["christmas", ["ff0000", "ffb478", "00c800", "ff961e"]],
+  ["sunset", ["ff6400", "ff285a", "7800a0", "140a5a"]],
+  ["pastel", ["ff96be", "8cffc8", "be96ff", "ffc88c"]],
+  ["synthwave", ["ff00a0", "8c00ff", "00dcff", "28008c"]],
+  ["halloween", ["ff5a00", "8200c8", "78ff00", "ff3c00"]],
+  ["red-white-blue", ["ff0000", "ffffff", "0028ff", "ffffff"]],
+];
+
+// ---------- State ----------
+const st = { connected: false, on: true, pattern: 0, palette: 0, bri: 40, eff: 40, spd: 100, leds: 60,
+             vbat: null, usb: false, lowBatt: false, custom: ["ff0050", "ff8c00", "00c8ff", "8c00ff"] };
+let device = null, cmdChr = null, statusChr = null;
+const $ = id => document.getElementById(id);
+
+// ---------- Storage (my palettes) ----------
+function loadMine() {
+  try { return JSON.parse(localStorage.getItem("pw.palettes") || "[]"); } catch (e) { return []; }
+}
+function saveMine(list) {
+  try { localStorage.setItem("pw.palettes", JSON.stringify(list)); } catch (e) {}
+}
+let mine = loadMine();
+
+// ---------- BLE ----------
+const enc = new TextEncoder(), dec = new TextDecoder();
+let writeChain = Promise.resolve();
+const pending = new Map();   // coalesce slider spam: key -> latest command
+function send(cmd, key) {
+  if (!cmdChr) return;
+  if (key) {
+    const had = pending.has(key);
+    pending.set(key, cmd);
+    if (had) return;           // a write for this key is already queued; it will use the newest value
+    writeChain = writeChain.then(() => { const c = pending.get(key); pending.delete(key); return rawWrite(c); });
+  } else {
+    writeChain = writeChain.then(() => rawWrite(cmd));
+  }
+}
+async function rawWrite(cmd) {
+  if (!cmdChr) return;
+  try {
+    const data = enc.encode(cmd);
+    if (cmdChr.writeValueWithResponse) await cmdChr.writeValueWithResponse(data);
+    else await cmdChr.writeValue(data);
+  } catch (e) { console.warn("write failed", cmd, e); }
+}
+
+async function connect() {
+  if (!navigator.bluetooth) { $("noBle").style.display = "block"; return; }
+  try {
+    setConn("busy", "Connecting...");
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SERVICE_UUID] }, { namePrefix: "PixelWave" }],
+      optionalServices: [SERVICE_UUID],
+    });
+    device.addEventListener("gattserverdisconnected", onDisconnected);
+    await openGatt();
+  } catch (e) {
+    console.warn(e);
+    setConn(false, "Not connected");
+  }
+}
+async function openGatt() {
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(SERVICE_UUID);
+  cmdChr = await svc.getCharacteristic(COMMAND_UUID);
+  statusChr = await svc.getCharacteristic(STATUS_UUID);
+  statusChr.addEventListener("characteristicvaluechanged", e => parseStatus(dec.decode(e.target.value)));
+  await statusChr.startNotifications();
+  try { parseStatus(dec.decode(await statusChr.readValue())); } catch (e) {}
+  st.connected = true;
+  setConn(true, device.name || "Pixel Wave");
+  send("?");
+  render();
+}
+function onDisconnected() {
+  cmdChr = statusChr = null; st.connected = false;
+  setConn(false, "Disconnected");
+  render();
+  // one quiet reconnect attempt (works when the board just reset or went briefly out of range)
+  setTimeout(() => { if (device && !st.connected) openGatt().catch(() => {}); }, 1500);
+}
+function disconnect() { if (device && device.gatt.connected) device.gatt.disconnect(); }
+function setConn(state, text) {
+  $("connDot").className = "dot" + (state === true ? " on" : state === "busy" ? " busy" : "");
+  $("connText").textContent = text;
+  $("connectBtn").style.display = state === true ? "none" : "";
+  $("connectBtn").textContent = device ? "Reconnect" : "Connect to Pixel Wave";
+  $("disconnectBtn").style.display = state === true ? "" : "none";
+}
+
+// Status line, e.g. "ON p=4(plasma) c=10(synthwave) bri=100 eff=100 spd=100 leds=60 vbat=4.05 usb=1 cu=..."
+function parseStatus(line) {
+  line = line.trim();
+  if (!/^(ON|OFF)\b/.test(line)) return;
+  st.on = line.startsWith("ON");
+  st.lowBatt = /\bLOWBATT\b/.test(line);
+  const kv = {};
+  line.replace(/(\w+)=([^\s(]+)/g, (_, k, v) => { kv[k] = v; });
+  if (kv.p !== undefined) st.pattern = +kv.p;
+  if (kv.c !== undefined) st.palette = +kv.c;
+  if (kv.bri !== undefined && !dragging.bri) st.bri = +kv.bri;
+  if (kv.eff !== undefined) st.eff = +kv.eff;
+  if (kv.spd !== undefined && !dragging.spd) st.spd = +kv.spd;
+  if (kv.leds !== undefined) st.leds = +kv.leds;
+  if (kv.vbat !== undefined) st.vbat = kv.vbat === "off" ? "off" : parseFloat(kv.vbat);
+  if (kv.usb !== undefined) st.usb = kv.usb === "1";
+  if (kv.cu) st.custom = kv.cu.split(",");
+  render();
+}
+
+// ---------- Colour maths (screen preview; mirrors the firmware palettes) ----------
+const hex2rgb = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+function hsv(h, s, v) {
+  const f = (n, k = (n + h / 60) % 6) => v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
+  return [f(5) * 255, f(3) * 255, f(1) * 255];
+}
+function stopsFor(palIdx) { return palIdx === CUSTOM_PAL ? st.custom : PALETTES[palIdx][1]; }
+function palColor(stops, pos, val = 255) {   // stops: array of 4 hex or null (rainbow)
+  pos = ((pos % 256) + 256) % 256;
+  if (!stops) { const c = hsv(pos / 256 * 360, 1, 1); return c.map(x => x * val / 255); }
+  const seg = Math.floor(pos / 64), frac = (pos % 64) / 64;
+  const a = hex2rgb(stops[seg]), b = hex2rgb(stops[(seg + 1) % 4]);
+  return a.map((x, k) => (x + (b[k] - x) * frac) * val / 255);
+}
+function cssGradient(stops) {
+  if (!stops) return "linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)";
+  return `linear-gradient(90deg,#${stops[0]},#${stops[1]},#${stops[2]},#${stops[3]},#${stops[0]})`;
+}
+
+// ---------- Pattern previews (simplified ports of the firmware effects) ----------
+function hashN(x, y) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  return ((h ^ (h >>> 16)) & 0xffff) / 65535;
+}
+function vnoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const a = hashN(ix, iy), b = hashN(ix + 1, iy), c = hashN(ix, iy + 1), d = hashN(ix + 1, iy + 1);
+  const top = a + (b - a) * ux, bot = c + (d - c) * ux;
+  return top + (bot - top) * uy;
+}
+const N = 24, SCALE = 60 / N;   // preview 24 dots as if they were 60 LEDs
+function makeEffect(idx) {
+  const buf = Array.from({ length: N }, () => [0, 0, 0]);
+  let wipe = { start: -1, from: 0, to: 64, rev: false }, lastTw = 0;
+  return function (t, stops) {
+    for (let i = 0; i < N; i++) {
+      const s = i * SCALE;
+      switch (idx) {
+        case 0: buf[i] = palColor(stops, t / 22 + s * 256 / 60); break;
+        case 1: break;
+        case 2: { const ph = (t % 4000) / 4000, v = 30 + 225 * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI));
+                  buf[i] = palColor(stops, t / 40, v); break; }
+        case 3: { const ts = t / 1000, w1 = Math.sin(s * .065 + ts * .9), w2 = Math.sin(s * .023 - ts * .55);
+                  let lv = .5 + .25 * (w1 + w2); lv *= lv; const c = Math.sin(s * .012 + ts * .25);
+                  buf[i] = palColor(stops, 128 + 110 * c, 15 + 240 * lv); break; }
+        case 4: { const ts = t / 1000, v = Math.sin(s * .05 + ts * 1.3) + Math.sin(s * .021 - ts * .7) + Math.sin((s * .013 + ts * .4) * 2.3);
+                  buf[i] = palColor(stops, (v + 3) * 42.5 + ts * 20); break; }
+        case 5: { const n = vnoise(s * .025, t * .00025), n2 = vnoise(s * .06 + 50, t * .0004);
+                  buf[i] = palColor(stops, n * 255 + t * .004, 150 + 105 * n2); break; }
+        case 6: { const w = .5 * Math.sin(s * .09 - t * .0016) + .35 * Math.sin(s * .037 + t * .0009) + .15 * Math.sin(s * .21 - t * .0031);
+                  const h = (w + 1) / 2; let c = palColor(stops, h * 170, 140 + 115 * h);
+                  if (w > .7) { const cr = palColor(stops, 190, (w - .7) / .3 * 160); c = c.map((x, k) => Math.min(255, x + cr[k])); }
+                  buf[i] = c; break; }
+        case 7: { let heat = .6 * vnoise(s * .15, t * .004) + .4 * vnoise(s * .5 + 20, t * .012) + (Math.random() - .5) * .1;
+                  heat = Math.max(0, Math.min(1, heat)); buf[i] = palColor(stops, heat * 190, 110 + 145 * heat); break; }
+        case 8: buf[i] = palColor(stops, i * 256 / N + t * .01); break;
+        case 9: break;
+      }
+    }
+    if (idx === 1 && t - lastTw > 20) {               // twinkle
+      lastTw = t;
+      for (const p of buf) for (let k = 0; k < 3; k++) p[k] *= 230 / 256;
+      if (Math.random() < .8) buf[Math.floor(Math.random() * N)] = palColor(stops, Math.random() * 256);
+    }
+    if (idx === 9) {                                   // gradient wipe
+      if (wipe.start < 0 || t < wipe.start) wipe.start = t;
+      let edge = (t - wipe.start) * .04 / SCALE;
+      if (edge > N + 14 / SCALE + 1500 * .04 / SCALE) { wipe.from = wipe.to; wipe.to = (wipe.to + 64) % 256; wipe.rev = !wipe.rev; wipe.start = t; edge = 0; }
+      const a = palColor(stops, wipe.from), b = palColor(stops, wipe.to);
+      for (let i = 0; i < N; i++) {
+        const j = wipe.rev ? N - 1 - i : i, f = Math.max(0, Math.min(1, (edge - j) / (14 / SCALE)));
+        buf[i] = a.map((x, k) => x + (b[k] - x) * f);
+      }
+    }
+    return buf;
+  };
+}
+function drawStrip(canvas, leds) {
+  const ctx = canvas.getContext("2d"), w = canvas.width, h = canvas.height;
+  ctx.fillStyle = "#07070c"; ctx.fillRect(0, 0, w, h);
+  const step = w / leds.length;
+  for (let i = 0; i < leds.length; i++) {
+    const [r, g, b] = leds[i].map(x => Math.round(Math.min(255, x)));
+    const x = step * (i + .5), y = h / 2;
+    const grd = ctx.createRadialGradient(x, y, 0, x, y, step * 1.1);
+    grd.addColorStop(0, `rgba(${r},${g},${b},.9)`); grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = grd; ctx.fillRect(x - step * 1.2, 0, step * 2.4, h);
+    ctx.fillStyle = `rgb(${Math.min(255, r + 40)},${Math.min(255, g + 40)},${Math.min(255, b + 40)})`;   // bright LED core
+    if (r + g + b > 30) { ctx.beginPath(); ctx.arc(x, y, step * .28, 0, Math.PI * 2); ctx.fill(); }
+  }
+}
+
+// ---------- UI building ----------
+const previews = [];
+function buildPatterns() {
+  const g = $("patternGrid");
+  PATTERNS.forEach((name, i) => {
+    const b = document.createElement("button");
+    b.className = "tile"; b.dataset.p = i;
+    b.innerHTML = `<canvas width="280" height="40"></canvas><div class="name">${name}</div>`;
+    b.onclick = () => choosePattern(i);
+    g.appendChild(b);
+    previews.push({ canvas: b.querySelector("canvas"), fx: makeEffect(i), idx: i });
+  });
+}
+function buildPalettes() {
+  const g = $("paletteGrid"); g.innerHTML = "";
+  PALETTES.forEach(([name, stops], i) => {
+    const b = document.createElement("button");
+    b.className = "tile"; b.dataset.c = i;
+    b.innerHTML = `<div class="swatch" style="background:${cssGradient(stops)}"></div><div class="name">${name}</div>`;
+    b.onclick = () => choosePalette(i);
+    g.appendChild(b);
+  });
+}
+function buildMine() {
+  const g = $("myGrid"); g.innerHTML = "";
+  mine.forEach((p, i) => {
+    const b = document.createElement("button");
+    b.className = "tile"; b.dataset.mine = i;
+    b.innerHTML = `<div class="swatch" style="background:${cssGradient(p.colors)}"></div><div class="name">${escapeHtml(p.name)}</div>`;
+    b.onclick = () => useMine(i);
+    let timer;   // long-press to edit
+    b.addEventListener("touchstart", () => { timer = setTimeout(() => { timer = null; openEditor(i); }, 550); }, { passive: true });
+    b.addEventListener("touchend", e => { if (timer === null) e.preventDefault(); clearTimeout(timer); });
+    b.addEventListener("contextmenu", e => { e.preventDefault(); openEditor(i); });
+    g.appendChild(b);
+  });
+  const add = document.createElement("button");
+  add.className = "tile new"; add.textContent = "+ New palette";
+  add.onclick = () => openEditor(-1);
+  g.appendChild(add);
+  if (mine.length) {
+    const hint = document.createElement("div");
+    hint.className = "sub"; hint.style.gridColumn = "1 / -1"; hint.textContent = "Press and hold a palette to edit it.";
+    g.appendChild(hint);
+  }
+}
+const escapeHtml = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---------- Actions ----------
+function choosePattern(i) {
+  st.pattern = i;
+  const keep = $("keepColors").checked, pal = st.palette;
+  send("p" + i);
+  if (keep) send("c" + pal); else st.palette = PATTERN_DEFAULT_PAL[i];
+  if (!st.on) { send("on"); st.on = true; }
+  render();
+}
+function choosePalette(i) {
+  st.palette = i; send("c" + i);
+  if (!st.on) { send("on"); st.on = true; }
+  render();
+}
+function sendCustom(colors) {
+  colors.forEach((c, i) => send("k" + i + c.toLowerCase()));
+  st.custom = colors.slice(); st.palette = CUSTOM_PAL;
+}
+function useMine(i) {
+  sendCustom(mine[i].colors);
+  if (!st.on) { send("on"); st.on = true; }
+  render();
+}
+
+// ---------- Palette editor ----------
+let edIndex = -1, edColors = [], edBefore = null;
+function openEditor(i) {
+  edIndex = i;
+  const p = i >= 0 ? mine[i] : { name: "", colors: st.custom.slice() };
+  edColors = p.colors.slice();
+  edBefore = { palette: st.palette, custom: st.custom.slice() };
+  $("edTitle").textContent = i >= 0 ? "Edit palette" : "New palette";
+  $("edName").value = p.name;
+  $("edDelete").style.display = i >= 0 ? "" : "none";
+  const box = $("edStops"); box.innerHTML = "";
+  edColors.forEach((c, k) => {
+    const d = document.createElement("label"); d.className = "stop";
+    d.innerHTML = `<input type="color" value="#${c}"><span>Colour ${k + 1}</span>`;
+    d.querySelector("input").addEventListener("input", e => {
+      edColors[k] = e.target.value.slice(1);
+      if ($("edLive").checked && st.connected) { send("k" + k + edColors[k].toLowerCase(), "k" + k); st.palette = CUSTOM_PAL; }
+    });
+    box.appendChild(d);
+  });
+  if ($("edLive").checked && st.connected) sendCustom(edColors);
+  $("sheetBg").style.display = "block";
+  requestAnimationFrame(() => $("sheet").classList.add("open"));
+}
+function closeEditor() {
+  $("sheet").classList.remove("open");
+  setTimeout(() => { $("sheetBg").style.display = "none"; }, 250);
+}
+$("edCancel").onclick = () => {
+  // restore what the lights were showing before editing
+  if ($("edLive").checked && st.connected && edBefore) {
+    edBefore.custom.forEach((c, i) => send("k" + i + c));
+    if (edBefore.palette !== CUSTOM_PAL) send("c" + edBefore.palette);
+    st.palette = edBefore.palette; st.custom = edBefore.custom;
+  }
+  closeEditor(); render();
+};
+$("edSave").onclick = () => {
+  const name = $("edName").value.trim() || "My palette " + (mine.length + 1);
+  const entry = { name, colors: edColors.slice() };
+  if (edIndex >= 0) mine[edIndex] = entry; else mine.push(entry);
+  saveMine(mine); buildMine();
+  sendCustom(entry.colors);
+  closeEditor(); render();
+};
+$("edDelete").onclick = () => {
+  if (edIndex >= 0 && confirm("Delete this palette?")) { mine.splice(edIndex, 1); saveMine(mine); buildMine(); closeEditor(); render(); }
+};
+$("sheetBg").onclick = () => $("edCancel").onclick();
+
+// ---------- Controls ----------
+const dragging = { bri: false, spd: false };
+function bindSlider(id, key, onInput) {
+  const el = $(id);
+  el.addEventListener("input", () => { dragging[key] = true; onInput(+el.value); });
+  const end = () => { dragging[key] = false; };
+  el.addEventListener("change", end); el.addEventListener("touchend", end); el.addEventListener("pointerup", end);
+}
+bindSlider("bri", "bri", v => { st.bri = v; send("b" + v, "bri"); render(); });
+bindSlider("spd", "spd", v => { st.spd = v; send("s" + v, "spd"); render(); });
+document.querySelectorAll("[data-spd]").forEach(b => b.onclick = () => { st.spd = +b.dataset.spd; send("s" + st.spd); render(); });
+$("powerSw").addEventListener("change", e => { st.on = e.target.checked; send(st.on ? "on" : "off"); render(); });
+$("ledSet").onclick = () => {
+  const n = Math.max(1, Math.min(500, parseInt($("ledCount").value, 10) || 60));
+  st.leds = n; send("n" + n); render();
+};
+$("connectBtn").onclick = () => device && !st.connected ? openGatt().catch(connect) : connect();
+$("disconnectBtn").onclick = disconnect;
+
+// ---------- Render ----------
+function battPercent(v) {
+  const t = [[4.20, 100], [4.10, 90], [4.00, 80], [3.90, 65], [3.80, 50], [3.75, 40], [3.70, 30], [3.65, 20], [3.55, 10], [3.45, 5], [3.30, 0]];
+  if (v >= t[0][0]) return 100;
+  for (let i = 1; i < t.length; i++) if (v >= t[i][0]) {
+    const [v1, p1] = t[i - 1], [v0, p0] = t[i];
+    return Math.round(p0 + (p1 - p0) * (v - v0) / (v1 - v0));
+  }
+  return 0;
+}
+function render() {
+  const c = st.connected;
+  document.querySelectorAll("#patternGrid .tile").forEach(b => b.classList.toggle("sel", +b.dataset.p === st.pattern));
+  document.querySelectorAll("#paletteGrid .tile").forEach(b => b.classList.toggle("sel", +b.dataset.c === st.palette));
+  document.querySelectorAll("#myGrid .tile[data-mine]").forEach(b => {
+    const p = mine[+b.dataset.mine];
+    b.classList.toggle("sel", st.palette === CUSTOM_PAL && p.colors.join().toLowerCase() === st.custom.join().toLowerCase());
+  });
+  $("powerSw").checked = st.on;
+  $("powerSw").disabled = !c;
+  $("powerSub").textContent = !c ? "Connect to control" : st.lowBatt ? "Battery too low - charge it" : st.on ? PATTERNS[st.pattern] : "Off";
+  if (!dragging.bri) $("bri").value = st.bri;
+  $("briVal").textContent = Math.round(st.bri / 255 * 100) + "%";
+  const capped = c && st.on && st.eff < st.bri - 1;
+  $("capNote").style.display = capped ? "" : "none";
+  $("capNote").textContent = capped ? `Power limit active: showing ${Math.round(st.eff / 255 * 100)}%` : "";
+  if (!dragging.spd) $("spd").value = st.spd;
+  $("spdVal").textContent = Number((st.spd / 100).toFixed(2)) + "x";
+  let batt = "--";
+  if (c && st.vbat === "off") batt = "Switch off";
+  else if (c && typeof st.vbat === "number") batt = battPercent(st.vbat) + "% (" + st.vbat.toFixed(2) + " V)";
+  $("stBatt").textContent = batt;
+  $("stUsb").textContent = !c ? "--" : st.usb ? "USB / charging" : "Battery";
+  $("stLeds").textContent = c ? st.leds : "--";
+  $("stEff").textContent = c ? Math.round(st.eff / 255 * 100) + "%" : "--";
+  if (document.activeElement !== $("ledCount") && c) $("ledCount").value = st.leds;
+  $("battPill").style.display = c && typeof st.vbat === "number" ? "" : "none";
+  if (c && typeof st.vbat === "number") $("battText").textContent = battPercent(st.vbat) + "%" + (st.usb ? " +" : "");
+  ["bri", "spd", "ledSet", "ledCount"].forEach(id => $(id).disabled = !c);
+}
+
+// ---------- Animation loop for previews ----------
+let t0 = performance.now(), animT = 0, lastNow = t0;
+function frame(now) {
+  animT += (now - lastNow) * st.spd / 100; lastNow = now;
+  const stops = stopsFor(st.palette);
+  for (const p of previews) {
+    const ps = $("keepColors").checked || p.idx === st.pattern ? stops : stopsFor(PATTERN_DEFAULT_PAL[p.idx]);
+    drawStrip(p.canvas, p.fx(animT, ps));
+  }
+  if ($("sheet").classList.contains("open")) {
+    const cv = $("edPreview"), leds = [];
+    for (let i = 0; i < 48; i++) leds.push(palColor(edColors, i * 256 / 48 + animT * .02));
+    drawStrip(cv, leds);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- Start ----------
+buildPatterns(); buildPalettes(); buildMine(); render();
+if (!navigator.bluetooth) $("noBle").style.display = "block";
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

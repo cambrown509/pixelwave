@@ -1,0 +1,5 @@
+.history/
+*-backups/
+fp-info-cache
+*.lck
+*.FCBak
